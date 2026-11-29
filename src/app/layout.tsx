@@ -1,13 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { GoogleTagManager } from "@/components/analytics/google-tag-manager";
 import { CookieConsent } from "@/components/consent/cookie-consent";
 import { SectionScroll } from "@/components/layout/section-link";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SkipLink } from "@/components/layout/skip-link";
 import { JsonLd } from "@/components/sections/json-ld";
-import { cookieBannerEnabled, gaMeasurementId } from "@/lib/analytics";
+import {
+  cookieBannerEnabled,
+  gaMeasurementId,
+  gtmContainerId,
+} from "@/lib/analytics";
+import { CONSENT_DEFAULT_SCRIPT } from "@/lib/google-tag";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -84,6 +90,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${poppins.variable} h-full antialiased`}
     >
+      {gtmContainerId ? (
+        <head>
+          {/* Google Consent Mode v2: every signal "denied" before any Google tag can run.
+              A plain inline script, so it runs while the head is parsed, ahead of everything else. */}
+          <script
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string with no input from the visitor or the environment
+            dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULT_SCRIPT }}
+          />
+        </head>
+      ) : null}
       <body className="flex min-h-full flex-col">
         <SkipLink />
         <SiteHeader />
@@ -94,7 +110,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFooter />
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
         {cookieBannerEnabled ? <CookieConsent /> : null}
-        {gaMeasurementId ? (
+        {/* GTM replaces the direct Google Analytics tag: never both, or visits count twice. */}
+        {gtmContainerId ? (
+          <GoogleTagManager containerId={gtmContainerId} />
+        ) : gaMeasurementId ? (
           <GoogleAnalytics measurementId={gaMeasurementId} />
         ) : null}
       </body>

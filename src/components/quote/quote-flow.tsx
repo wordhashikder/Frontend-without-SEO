@@ -41,6 +41,7 @@ import {
   type StepId,
   stepOrder,
 } from "@/content/quote-questions";
+import { trackQuoteLead } from "@/lib/google-tag";
 import { formatPostcode } from "@/lib/utils";
 
 /** Query parameters the flow reads once and then removes from the address bar. */
@@ -83,6 +84,15 @@ export function QuoteFlow({ entry, intro, outro }: QuoteFlowProps) {
 
   const { step, answers, errors, result } = state;
   const canStepBack = step !== "postcode" && !result;
+
+  // Tell Google Tag Manager about the new lead once the API has accepted the request:
+  // never on click or on a failed send. Once per reference, even if effects run twice.
+  const reportedLead = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result || reportedLead.current === result.reference) return;
+    reportedLead.current = result.reference;
+    trackQuoteLead(result.reference);
+  }, [result]);
 
   // Pick up answers saved in this tab (a refresh), before the first paint.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once; `entry` describes the URL the page was opened with

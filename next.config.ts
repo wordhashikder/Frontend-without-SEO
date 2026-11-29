@@ -6,23 +6,50 @@ type Redirect = Awaited<
 
 const isDev = process.env.NODE_ENV === "development";
 
-// Google Analytics hosts are allowed only where a Measurement ID is configured
-// (same rule as src/lib/analytics.ts), so staging keeps the stricter policy.
-const analyticsOn = /^G-[A-Z0-9]{4,20}$/.test(
-  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "",
+// Google hosts are allowed only where Google tracking is configured (same rules as
+// src/lib/analytics.ts), so staging keeps the stricter policy.
+const gtmOn = /^GTM-[A-Z0-9]{4,12}$/.test(
+  process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "",
 );
+const analyticsOn =
+  gtmOn ||
+  /^G-[A-Z0-9]{4,20}$/.test(
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "",
+  );
 const gtm = analyticsOn ? " https://*.googletagmanager.com" : "";
 const ga = analyticsOn ? " https://*.google-analytics.com" : "";
 const gaApi = analyticsOn ? " https://*.analytics.google.com" : "";
 
+// Google Tag Manager runs Google Analytics 4 and Google Ads from inside the container,
+// so it needs what those tags need. Hosts are taken from Google's CSP guide for
+// GTM, GA4, Google Ads and Tag Assistant preview mode
+// (developers.google.com/tag-platform/security/guides/csp). The UK domain is listed
+// because Google does not allow a wildcard for the ending. Another tag added in
+// GTM later may need its own host here: Tag Assistant lists what the policy blocks.
+const gtmScript = gtmOn
+  ? " https://tagmanager.google.com https://www.googleadservices.com https://www.google.com"
+  : "";
+const gtmStyle = gtmOn
+  ? " https://www.googletagmanager.com https://tagmanager.google.com https://fonts.googleapis.com"
+  : "";
+const gtmImg = gtmOn
+  ? " https://*.google.com https://*.google.co.uk https://*.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://ssl.gstatic.com https://www.gstatic.com"
+  : "";
+const gtmFont = gtmOn ? " https://fonts.gstatic.com data:" : "";
+const gtmConnect = gtmOn
+  ? " https://*.google.com https://*.google.co.uk https://*.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://ad.doubleclick.net"
+  : "";
+const gtmFrame = gtmOn ? " https://www.googletagmanager.com" : "";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${gtm}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' blob: data: https://res.cloudinary.com https://tile.openstreetmap.org${gtm}${ga}`,
-  "font-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${gtm}${gtmScript}`,
+  `style-src 'self' 'unsafe-inline'${gtmStyle}`,
+  `img-src 'self' blob: data: https://res.cloudinary.com https://tile.openstreetmap.org${gtm}${ga}${gtmImg}`,
+  `font-src 'self'${gtmFont}`,
   "media-src 'self' https://res.cloudinary.com",
-  `connect-src 'self'${gtm}${ga}${gaApi}`,
+  `connect-src 'self'${gtm}${ga}${gaApi}${gtmConnect}`,
+  ...(gtmOn ? [`frame-src${gtmFrame}`] : []),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",

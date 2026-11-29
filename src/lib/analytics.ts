@@ -12,14 +12,27 @@ const rawId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 export const gaMeasurementId =
   rawId && /^G-[A-Z0-9]{4,20}$/.test(rawId) ? rawId : undefined;
 
+const rawGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim();
+
 /**
- * The cookie banner is on whenever analytics is on (a Measurement ID is set), so
- * no environment can measure visitors without asking. Set
- * `NEXT_PUBLIC_COOKIE_BANNER=on` to preview the banner where analytics is off
- * (for example on staging). Build-time value, like the ID.
+ * Google Tag Manager container (`GTM-XXXXXXX`), or undefined (GTM off). Like the
+ * Measurement ID it lives only in the environment and is inlined at build time.
+ * When it is set, GTM replaces the direct Google Analytics tag: Google Analytics 4
+ * and Google Ads are then configured inside the container, never in this code.
+ */
+export const gtmContainerId =
+  rawGtmId && /^GTM-[A-Z0-9]{4,12}$/.test(rawGtmId) ? rawGtmId : undefined;
+
+/**
+ * The cookie banner is on whenever Google tracking is on (a GTM container or a
+ * Measurement ID is set), so no environment can measure visitors without asking.
+ * Set `NEXT_PUBLIC_COOKIE_BANNER=on` to preview the banner where tracking is off
+ * (for example on staging). Build-time value, like the IDs.
  */
 export const cookieBannerEnabled =
-  Boolean(gaMeasurementId) || process.env.NEXT_PUBLIC_COOKIE_BANNER === "on";
+  Boolean(gtmContainerId) ||
+  Boolean(gaMeasurementId) ||
+  process.env.NEXT_PUBLIC_COOKIE_BANNER === "on";
 
 /**
  * Pages that are private to a signed-in person or reached through a one-time

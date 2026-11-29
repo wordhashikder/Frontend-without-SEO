@@ -37,6 +37,7 @@ npm run dev          # http://localhost:3000
 | `INTERNAL_API_KEY` | runtime | Shared secret with the API (the same value as the API's `INTERNAL_API_KEY`). It lets the API trust the visitor's real IP for rate limits and call `/api/revalidate`. Required in production |
 | `NEXT_PUBLIC_SITE_URL` | build | Public address (`https://www.pickasparky.com`); used for canonical URLs, the sitemap and structured data |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | build | Google Analytics 4 ID (`G-XXXXXXXXXX`). Leave empty and nothing is loaded or sent. When set, the cookie banner is switched on automatically |
+| `NEXT_PUBLIC_GTM_ID` | build | Google Tag Manager container (`GTM-XXXXXXX`). Leave empty and GTM is off. When set it replaces the direct Google Analytics tag (set only one of the two), switches on Google Consent Mode v2 and the cookie banner's Advertising choice. Google Analytics 4 and Google Ads are configured inside the container |
 | `NEXT_PUBLIC_COOKIE_BANNER` | build | `on` shows the cookie banner even without analytics (staging previews) |
 | `NEXT_PUBLIC_HOW_IT_WORKS_VIDEO_URL` | build | Cloudinary URL of the "how it works" video (default: the current upload). Leave blank to keep the default |
 | `NEXT_PUBLIC_SOCIAL_X_URL`, `NEXT_PUBLIC_SOCIAL_LINKEDIN_URL` | build | Social profile links; omitted when blank |
@@ -93,6 +94,32 @@ Before opening a pull request: `npm run lint && npm run typecheck && npm run bui
   they scroll without changing the address.
 - Structured data (JSON-LD) is generated in `src/lib/seo.ts`; `llms.txt`, `robots.txt` and the
   sitemap are generated routes.
+
+## Google Tag Manager and consent
+
+Set `NEXT_PUBLIC_GTM_ID` (a build argument, never hard-coded) to turn it on. Google Analytics 4 and
+Google Ads are then configured **inside the GTM container**; the site only provides the following.
+
+- **Google Consent Mode v2 (advanced).** A small script in the page head sets `ad_storage`,
+  `analytics_storage`, `ad_user_data` and `ad_personalization` to `denied` before GTM loads; GTM then
+  loads on every public page. The cookie banner has Analytics (`analytics_storage`) and Advertising
+  (the three `ad_*` signals) choices and sends a `consent update` on Accept, Reject, a change in
+  Preferences and withdrawal (footer "Cookie settings"). The choice (`cc_cookie`, six months) is
+  re-applied on every visit before GTM starts. Until a choice is made, or after Reject, Google's
+  tags run cookieless. `src/lib/google-tag.ts` holds all of this; the banner wording is in
+  `src/components/consent/cookie-consent-config.ts` (raise `CONSENT_REVISION` when a cookie type is added).
+- **Events in the dataLayer.** `virtual_page_view` (`page_location` with campaign tags only,
+  `page_path`, `page_title`) once per page, including client-side navigation, never on private pages;
+  `generate_lead` with `form_name: "ev_charger_quote"` once, after the API has accepted an EV charger
+  quote request (not on click, failure or refresh). No personal data is ever pushed.
+- **In the container:** fire the GA4 page view on the custom event `virtual_page_view` (switch off
+  "send a page view when this tag loads" and use `page_location` from the event), and fire the
+  conversion tags on the custom event `generate_lead`. Do not use the History Change trigger: it
+  sends full addresses, which can include a postcode.
+- **When GTM is on it replaces the direct Google Analytics tag** (`NEXT_PUBLIC_GA_MEASUREMENT_ID`).
+  Set one or the other, not both.
+- **CSP.** `next.config.ts` allows the Google hosts GTM, GA4, Google Ads and Tag Assistant need
+  (from Google's CSP guide). A new tag added in GTM may need its host added there.
 
 ## The "How PickASparky Works" video
 

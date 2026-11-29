@@ -36,21 +36,15 @@ export function useAnalyticsConsent() {
 }
 
 /**
- * Removes Google's cookies (`_ga`, `_ga_<ID>`, and the older `_gid`/`_gat`).
- * Google writes them on the registrable domain (e.g. `.pickasparky.com`), so
- * each parent domain is tried as well as the exact host.
+ * Removes cookies whose names match, on the exact host and on every parent
+ * domain: Google writes its cookies on the registrable domain (e.g.
+ * `.pickasparky.com`), so each parent domain is tried as well as the host.
  */
-export function eraseAnalyticsCookies() {
+function eraseCookies(matches: (name: string) => boolean) {
   const names = document.cookie
     .split(";")
     .map((entry) => entry.split("=")[0].trim())
-    .filter(
-      (name) =>
-        name === "_ga" ||
-        name === "_gid" ||
-        name.startsWith("_ga_") ||
-        name.startsWith("_gat"),
-    );
+    .filter(matches);
   if (names.length === 0) return;
 
   const labels = window.location.hostname.split(".");
@@ -64,4 +58,20 @@ export function eraseAnalyticsCookies() {
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}; SameSite=Lax`;
     }
   }
+}
+
+/** Removes Google Analytics cookies (`_ga`, `_ga_<ID>`, and the older `_gid`/`_gat`). */
+export function eraseAnalyticsCookies() {
+  eraseCookies(
+    (name) =>
+      name === "_ga" ||
+      name === "_gid" ||
+      name.startsWith("_ga_") ||
+      name.startsWith("_gat"),
+  );
+}
+
+/** Removes Google Ads cookies (`_gcl_*` conversion and linker cookies, `_gac_<ID>` campaign cookies). */
+export function eraseAdvertisingCookies() {
+  eraseCookies((name) => name.startsWith("_gcl_") || name.startsWith("_gac_"));
 }
