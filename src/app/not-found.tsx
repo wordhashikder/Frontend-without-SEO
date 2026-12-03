@@ -63,9 +63,9 @@ export default function NotFound() {
         <h1 className="text-[clamp(3rem,13.5vw,5.5rem)] leading-[1.05] font-bold tracking-[-0.025em] lg:text-[calc(var(--u)*5.6)]">
           <span className="relative inline-block text-[#00206a]">
             Oops!
-            <Sparks className="absolute -top-[0.1em] -right-[0.6em] h-[0.62em] w-[0.5em] text-[#00a61f]" />
+            <Sparks className="absolute -top-[0.1em] -right-[0.6em] h-[0.62em] w-[0.5em] text-primary" />
           </span>
-          <span className="block text-[#00a61f]">Wrong turn.</span>
+          <span className="block text-primary">Wrong turn.</span>
           <span className="sr-only"> Error 404: page not found.</span>
         </h1>
         <p className="mt-5 text-lg font-medium sm:text-xl lg:mt-[calc(var(--u)*2)] lg:text-[calc(var(--u)*1.6)]">
@@ -73,18 +73,18 @@ export default function NotFound() {
         </p>
         <div
           aria-hidden
-          className="mt-5 h-0.5 w-12 rounded-full bg-[#00a61f] lg:mt-[calc(var(--u)*1.6)] lg:w-[calc(var(--u)*3.6)]"
+          className="mt-5 h-0.5 w-12 rounded-full bg-primary lg:mt-[calc(var(--u)*1.6)] lg:w-[calc(var(--u)*3.6)]"
         />
         <p className="mt-5 max-w-md text-base leading-relaxed text-[#00206a]/80 sm:text-lg lg:mt-[calc(var(--u)*1.6)] lg:max-w-none lg:text-[calc(var(--u)*1.4)] lg:leading-[1.6]">
           The page you&rsquo;re after isn&rsquo;t here &mdash;
           <br className="hidden sm:inline" /> but your{" "}
-          <span className="font-medium text-[#00a61f]">EV journey</span> is
-          still on track.
+          <span className="font-medium text-primary">EV journey</span> is still
+          on track.
         </p>
         <div className="mt-8 flex flex-wrap gap-3 lg:mt-[calc(var(--u)*2.6)] lg:gap-[calc(var(--u)*1)]">
           <Link
             href={routes.home}
-            className={`${pill} border-[#00a61f] bg-[#00a61f] text-white hover:border-[#008f1a] hover:bg-[#008f1a]`}
+            className={`${pill} border-primary bg-primary text-white hover:border-primary-dark hover:bg-primary-dark`}
           >
             <House aria-hidden className="size-[1.25em]" strokeWidth={2} />
             Back to Home
