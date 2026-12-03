@@ -113,8 +113,8 @@ export default function NotFound() {
         <Image
           src="/images/illustrations/not-found.webp"
           alt="A white electric car on a winding road, looking up at a green road sign that reads 404 Not Found, next to a charging point"
-          width={861}
-          height={720}
+          width={953}
+          height={724}
           priority
           sizes="(min-width: 1024px) 736px, 100vw"
           className="h-auto w-full lg:max-h-[92%] lg:w-auto lg:max-w-full"
