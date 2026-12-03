@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { headingScale } from "@/lib/heading-scale";
 import { linkTarget } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +23,9 @@ const styles: Record<
   {
     root: string;
     p: string;
-    h: string;
-    /** `###` and below, when the variant sets them apart from `##`. */
-    sub?: string;
+    /** Space above `#`/`##` (H2) and `###` (H3); the sizes come from the shared heading scale. */
+    h2Space: string;
+    h3Space: string;
     list: string;
     link: string;
     tableBox: string;
@@ -35,7 +36,8 @@ const styles: Record<
   compact: {
     root: "space-y-5 text-sm leading-[1.45]",
     p: "",
-    h: "pt-1 text-base font-bold text-ink",
+    h2Space: "pt-1",
+    h3Space: "pt-1",
     list: "list-disc space-y-1.5 pl-5 marker:text-primary",
     link: "font-medium text-primary-dark underline decoration-primary/40 underline-offset-4 hover:decoration-primary",
     tableBox: "",
@@ -45,7 +47,8 @@ const styles: Record<
   legal: {
     root: "",
     p: "mt-4 text-base leading-relaxed sm:text-lg sm:leading-8",
-    h: "mt-6 text-lg font-bold text-ink",
+    h2Space: "mt-8",
+    h3Space: "mt-6",
     list: "mt-5 space-y-2.5 pl-4 text-base leading-relaxed sm:mt-6 sm:space-y-3 sm:text-lg sm:leading-8 [&>li]:relative [&>li]:pl-5 [&>li]:before:absolute [&>li]:before:top-[0.8em] [&>li]:before:left-0 [&>li]:before:size-[5px] [&>li]:before:rounded-full [&>li]:before:bg-primary",
     link: "font-medium text-primary underline-offset-4 hover:underline",
     tableBox: "mt-5",
@@ -55,8 +58,8 @@ const styles: Record<
   page: {
     root: "[&>*:first-child]:mt-0",
     p: "mt-4 text-base leading-relaxed sm:text-lg sm:leading-8",
-    h: "mt-8 text-xl font-bold text-ink sm:text-2xl",
-    sub: "mt-6 text-lg font-bold text-ink sm:text-xl",
+    h2Space: "mt-8",
+    h3Space: "mt-6",
     list: "mt-5 space-y-2.5 pl-4 text-base leading-relaxed sm:mt-6 sm:space-y-3 sm:text-lg sm:leading-8 [&>li]:relative [&>li]:pl-5 [&>li]:before:absolute [&>li]:before:top-[0.8em] [&>li]:before:left-0 [&>li]:before:size-[5px] [&>li]:before:rounded-full [&>li]:before:bg-primary",
     link: "font-medium text-primary underline-offset-4 hover:underline",
     tableBox: "mt-6",
@@ -67,19 +70,23 @@ const styles: Record<
 
 function components(variant: Variant): Components {
   const style = styles[variant];
-  const heading: Components["h2"] = ({ node: _node, ...props }) => (
-    <h3 className={style.h} {...props} />
+  // `#` and `##` are both H2: the page title is the only h1 and is set by the
+  // page itself. Every variant uses the shared heading scale, so H2 is always
+  // larger than H3 and a level looks the same on every page.
+  const h2: Components["h2"] = ({ node: _node, ...props }) => (
+    <h3 className={cn(style.h2Space, headingScale.h2)} {...props} />
   );
-  // Pages the team creates set `###` apart from `##`; the other variants keep one heading style.
-  const subHeading: Components["h4"] = ({ node: _node, ...props }) => (
-    <h4 className={style.sub} {...props} />
+  const h3: Components["h3"] = ({ node: _node, ...props }) => (
+    <h4 className={cn(style.h3Space, headingScale.h3)} {...props} />
   );
-  const lower = style.sub ? subHeading : heading;
+  const h4: Components["h4"] = ({ node: _node, ...props }) => (
+    <h5 className={cn(style.h3Space, headingScale.h4)} {...props} />
+  );
   return {
-    h1: heading,
-    h2: heading,
-    h3: lower,
-    h4: lower,
+    h1: h2,
+    h2,
+    h3,
+    h4,
     p: ({ node: _node, ...props }) => <p className={style.p} {...props} />,
     ul: ({ node: _node, ...props }) => <ul className={style.list} {...props} />,
     ol: ({ node: _node, ...props }) => (

@@ -1,4 +1,8 @@
-import { gtmContainerId, measuredLocation } from "@/lib/analytics";
+import {
+  gtmContainerId,
+  isTrackedPath,
+  measuredLocation,
+} from "@/lib/analytics";
 
 /**
  * Google Tag Manager plumbing: the dataLayer, Google Consent Mode v2 and the
@@ -78,14 +82,106 @@ export function updateGoogleConsent({
   });
 }
 
-/** What the site tells GTM about a page. The address has no query except campaign tags. */
+/**
+ * How long a page view waits for the page's own title. Next.js changes the tab
+ * title only once a page's data has loaded (a blog article, an installer profile),
+ * which can be after the address has changed.
+ */
+const TITLE_WAIT_MS = 1500;
+
+/** The page the visitor is leaving, as Google may see it: cleaned, or the home page. */
+let previousPage: string | null = null;
+/** The page title sent with the last page view: a new page must show a different one. */
+let reportedTitle: string | null = null;
+let reportedAny = false;
+/** A page whose address is never sent to Google (see isTrackedPath) was open since. */
+let leftPrivatePage = false;
+/** The page view still waiting for its title, if any. */
+let waiting: (() => void) | null = null;
+
+/**
+ * The page the visitor came from, safe to send to Google. It replaces the browser's
+ * own referrer, which in a single-page site keeps the very first one for the whole
+ * visit. Never a private address (it can hold a token) and never a query (it can
+ * hold a postcode): a private page is shown as the home page.
+ */
+function cleanReferrer(referrer: string): string | undefined {
+  if (!referrer) return undefined;
+  try {
+    const url = new URL(referrer);
+    if (url.origin !== window.location.origin)
+      return `${url.origin}${url.pathname}`;
+    return isTrackedPath(url.pathname)
+      ? measuredLocation(url)
+      : `${url.origin}/`;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Call when a page whose address is never reported (account, one-time links) opens. */
+export function markPrivatePage() {
+  waiting?.();
+  leftPrivatePage = true;
+}
+
+/**
+ * What the site tells GTM about a page, once per page. The address has no query
+ * except campaign tags, the title is the page's own (the event waits a moment for it
+ * after in-site navigation), and the referrer is the previous page of this site.
+ */
 export function trackVirtualPageView() {
-  pushToDataLayer({
-    event: "virtual_page_view",
-    page_location: measuredLocation(window.location),
-    page_path: window.location.pathname,
-    page_title: document.title,
+  // A visitor who clicks on before the title arrived still gets one event per page.
+  waiting?.();
+
+  const location = measuredLocation(window.location);
+  const path = window.location.pathname;
+  const home = `${window.location.origin}/`;
+  const referrer = leftPrivatePage
+    ? home
+    : reportedAny
+      ? (previousPage ?? home)
+      : cleanReferrer(document.referrer);
+  previousPage = location;
+  leftPrivatePage = false;
+  const first = !reportedAny;
+  reportedAny = true;
+
+  let observer: MutationObserver | null = null;
+  let timer: number | undefined;
+  let sent = false;
+  const send = () => {
+    if (sent) return;
+    sent = true;
+    observer?.disconnect();
+    window.clearTimeout(timer);
+    if (waiting === send) waiting = null;
+    reportedTitle = document.title;
+    pushToDataLayer({
+      event: "virtual_page_view",
+      page_location: location,
+      page_path: path,
+      page_title: document.title,
+      ...(referrer ? { page_referrer: referrer } : {}),
+    });
+  };
+  const ready = () =>
+    document.title.trim() !== "" && (first || document.title !== reportedTitle);
+
+  if (ready()) {
+    send();
+    return;
+  }
+  waiting = send;
+  observer = new MutationObserver(() => {
+    if (ready()) send();
   });
+  observer.observe(document.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+  timer = window.setTimeout(send, TITLE_WAIT_MS);
 }
 
 /** Name of the form in the `generate_lead` event: the EV charger quote request. */

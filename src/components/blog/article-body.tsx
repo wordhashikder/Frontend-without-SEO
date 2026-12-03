@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { headingScale } from "@/lib/heading-scale";
 import { linkTarget } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
@@ -13,22 +14,16 @@ import { cn } from "@/lib/utils";
 const components: Components = {
   // The page title is the only h1; a "# Heading" in a post becomes a section heading.
   h1: ({ node: _node, ...props }) => (
-    <h2
-      className="mt-12 mb-4 text-2xl font-extrabold leading-tight tracking-[-0.01em] sm:text-[28px]"
-      {...props}
-    />
+    <h2 className={cn("mt-12 mb-4", headingScale.h2)} {...props} />
   ),
   h2: ({ node: _node, ...props }) => (
-    <h2
-      className="mt-12 mb-4 text-2xl font-extrabold leading-tight tracking-[-0.01em] sm:text-[28px]"
-      {...props}
-    />
+    <h2 className={cn("mt-12 mb-4", headingScale.h2)} {...props} />
   ),
   h3: ({ node: _node, ...props }) => (
-    <h3 className="mt-8 mb-3 text-xl font-bold leading-snug" {...props} />
+    <h3 className={cn("mt-8 mb-3", headingScale.h3)} {...props} />
   ),
   h4: ({ node: _node, ...props }) => (
-    <h4 className="mt-6 mb-2 text-base font-bold text-ink" {...props} />
+    <h4 className={cn("mt-6 mb-2", headingScale.h4)} {...props} />
   ),
   p: ({ node: _node, ...props }) => <p className="my-5" {...props} />,
   ul: ({ node: _node, ...props }) => (

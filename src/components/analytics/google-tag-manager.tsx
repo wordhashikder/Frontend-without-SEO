@@ -4,7 +4,11 @@ import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { isTrackedPath } from "@/lib/analytics";
-import { gtmSnippet, trackVirtualPageView } from "@/lib/google-tag";
+import {
+  gtmSnippet,
+  markPrivatePage,
+  trackVirtualPageView,
+} from "@/lib/google-tag";
 
 /**
  * Google Tag Manager for every public page (existing and future ones: it is
@@ -17,8 +21,10 @@ import { gtmSnippet, trackVirtualPageView } from "@/lib/google-tag";
  *   that starts on a private page loads nothing until a public page is opened.
  * - Page views are reported by hand as `virtual_page_view` events, once per
  *   navigation, with a cleaned address (campaign tags only, so the postcode in a
- *   search or quote link never reaches Google). Private pages send nothing.
- *   In GTM, trigger the Google Analytics 4 page view on that custom event.
+ *   search or quote link never reaches Google), the page's own title and the
+ *   previous page of the site as `page_referrer` (see lib/google-tag.ts). Private
+ *   pages send nothing. In GTM, trigger the Google Analytics 4 page view on that
+ *   custom event and map `page_location`, `page_title` and `page_referrer`.
  */
 export function GoogleTagManager({ containerId }: { containerId: string }) {
   const pathname = usePathname();
@@ -29,9 +35,10 @@ export function GoogleTagManager({ containerId }: { containerId: string }) {
   // One event per page, even when React runs this effect twice in development.
   const lastPath = useRef<string | null>(null);
   useEffect(() => {
-    if (!tracked || lastPath.current === pathname) return;
+    if (lastPath.current === pathname) return;
     lastPath.current = pathname;
-    trackVirtualPageView();
+    if (tracked) trackVirtualPageView();
+    else markPrivatePage();
   }, [pathname, tracked]);
 
   if (!started) return null;

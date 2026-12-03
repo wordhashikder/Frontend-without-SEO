@@ -68,7 +68,9 @@ const CAMPAIGN_PARAMS = [
   "wbraid",
 ];
 
-export function measuredLocation(location: Location) {
+export function measuredLocation(
+  location: Pick<Location, "origin" | "pathname" | "search">,
+) {
   const params = new URLSearchParams(location.search);
   const kept = new URLSearchParams();
   for (const key of CAMPAIGN_PARAMS) {

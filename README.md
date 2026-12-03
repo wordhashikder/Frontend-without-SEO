@@ -109,11 +109,18 @@ Google Ads are then configured **inside the GTM container**; the site only provi
   tags run cookieless. `src/lib/google-tag.ts` holds all of this; the banner wording is in
   `src/components/consent/cookie-consent-config.ts` (raise `CONSENT_REVISION` when a cookie type is added).
 - **Events in the dataLayer.** `virtual_page_view` (`page_location` with campaign tags only,
-  `page_path`, `page_title`) once per page, including client-side navigation, never on private pages;
+  `page_path`, `page_title`, `page_referrer`) once per page, including client-side navigation, never
+  on private pages. After in-site navigation the event waits (up to 1.5 s) for the page's own title,
+  because Next.js sets the tab title only once the page's data has loaded. `page_referrer` is the
+  previous page of the site, cleaned like `page_location`; after a private page it is the home page;
+  on the first page of a visit it is the outside site's address without query or fragment (nothing for
+  a direct visit). Without it GA4 keeps the browser's own referrer, which in a single-page site stays
+  the first one for the whole visit. All of it is in `src/lib/google-tag.ts`;
   `generate_lead` with `form_name: "ev_charger_quote"` once, after the API has accepted an EV charger
   quote request (not on click, failure or refresh). No personal data is ever pushed.
 - **In the container:** fire the GA4 page view on the custom event `virtual_page_view` (switch off
-  "send a page view when this tag loads" and use `page_location` from the event), and fire the
+  "send a page view when this tag loads"; add the event parameters `page_location`, `page_title` and
+  `page_referrer`, each from a Data Layer Variable of the same name), and fire the
   conversion tags on the custom event `generate_lead`. Do not use the History Change trigger: it
   sends full addresses, which can include a postcode.
 - **When GTM is on it replaces the direct Google Analytics tag** (`NEXT_PUBLIC_GA_MEASUREMENT_ID`).
