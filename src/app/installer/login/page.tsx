@@ -67,7 +67,7 @@ export default async function LoginPage({
       footer={
         <p>
           New to PickASparky?{" "}
-          <Link href={routes.join} className={textLink}>
+          <Link href={routes.register} className={textLink}>
             Join as an installer
           </Link>
         </p>

@@ -198,7 +198,7 @@ export default async function HomePage() {
                     {why.local_text}
                   </p>
                   <ButtonLink
-                    href={routes.installers}
+                    href={routes.search}
                     variant="dark"
                     className="mt-6"
                   >
