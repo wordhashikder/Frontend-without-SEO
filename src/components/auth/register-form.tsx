@@ -148,14 +148,14 @@ export function RegisterForm({
         </div>
 
         <Field label="Email address" htmlFor="email" error={errors.email}>
-          {/* `username` tells password managers this is the sign-in identifier. */}
+          {/* A plain email box: `username` would make browsers offer saved sign-ins here. */}
           <Input
             id="email"
             name="email"
             type="email"
             required
             maxLength={254}
-            autoComplete="username"
+            autoComplete="email"
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
