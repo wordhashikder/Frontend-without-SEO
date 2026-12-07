@@ -19,6 +19,7 @@ import type {
   InstallerCard,
   InstallerDetail,
   InstallerEnquiryCreate,
+  InstallerPreview,
   LocationDetail,
   LocationDirectory,
   LocationSummary,
@@ -373,6 +374,18 @@ export const api = {
         revalidate: 5 * MINUTE,
         tags: ["installers", `installer:${slug}`],
       }),
+    ),
+
+  /**
+   * A profile for the private preview route: the same data as `installer`, and for one
+   * waiting for approval it needs the preview link's token. Never cached.
+   */
+  installerPreview: (slug: string, token: string) =>
+    orNull(
+      request<InstallerPreview>(
+        `/installers/${encodeURIComponent(slug)}/preview`,
+        { token },
+      ),
     ),
 
   installerReviews: (slug: string, page = 1, pageSize = 6) =>

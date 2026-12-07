@@ -166,6 +166,14 @@ export interface InstallerDetail extends InstallerCard {
   verified_review_count?: number;
 }
 
+/**
+ * What the profile page loads. `preview` is true for a profile that is waiting for
+ * approval, which only its owner and the team can see (through a preview link).
+ */
+export interface InstallerPreview extends InstallerDetail {
+  preview: boolean;
+}
+
 export interface Review {
   id: string;
   rating: number;

@@ -5,6 +5,8 @@ import {
   accessCookieOptions,
   CUSTOMER_COOKIE,
   customerCookieOptions,
+  PREVIEW_COOKIE,
+  previewCookieOptions,
   REFRESH_COOKIE,
   refreshCookieOptions,
 } from "@/lib/session-cookies";
@@ -116,7 +118,57 @@ function keepCustomerSession(request: NextRequest) {
   return response;
 }
 
+/*
+ * An installer profile that is waiting for approval has no public page (the address is a
+ * 404 to everyone), but its owner and the team can see it at that same address through a
+ * preview link from the Dashboard: `/uk/installer/<slug>/?preview=<token>`.
+ *
+ * The link's token is moved into a cookie that belongs to that one address, and the
+ * browser is sent to the plain address. From then on, a request carrying the cookie is
+ * served by the private preview route (never cached, never indexed). Every other
+ * request, which is nearly all of them, passes straight through to the cached public page.
+ */
+const PROFILE_PATH = /^\/uk\/installer\/([a-z0-9-]+)\/?$/;
+const PREVIEW_ROUTE_HEADER = "x-installer-preview";
+
+function keepPrivate(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+function handleProfile(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  const slug = PROFILE_PATH.exec(pathname)?.[1];
+  if (!slug) return NextResponse.next();
+
+  const incoming = searchParams.get("preview");
+  if (incoming) {
+    const rest = new URLSearchParams(searchParams);
+    rest.delete("preview");
+    const query = rest.size > 0 ? `?${rest}` : "";
+    const response = keepPrivate(
+      NextResponse.redirect(publicUrl(`${pathname}${query}`, request), 303),
+    );
+    response.cookies.set(PREVIEW_COOKIE, incoming, previewCookieOptions(slug));
+    return response;
+  }
+
+  const token = request.cookies.get(PREVIEW_COOKIE)?.value;
+  if (!token) return NextResponse.next();
+
+  const headers = new Headers(request.headers);
+  headers.set(PREVIEW_ROUTE_HEADER, token);
+  const target = request.nextUrl.clone();
+  target.pathname = `/uk/installer-preview/${slug}/`;
+  return keepPrivate(NextResponse.rewrite(target, { request: { headers } }));
+}
+
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/uk/installer/")) {
+    return handleProfile(request);
+  }
   if (request.nextUrl.pathname.startsWith("/uk/my-quotes")) {
     return keepCustomerSession(request);
   }
@@ -167,5 +219,6 @@ export const config = {
     "/installer/account/:path*",
     "/installer/dashboard/:path*",
     "/uk/my-quotes/:path*",
+    "/uk/installer/:slug",
   ],
 };

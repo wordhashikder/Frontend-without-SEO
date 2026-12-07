@@ -6,7 +6,13 @@ import { site } from "@/lib/site";
  * Account pages and form endpoints are kept out of every index.
  */
 export default function robots(): MetadataRoute.Robots {
-  const privatePaths = ["/installer/", "/review", "/messages", "/api/"];
+  const privatePaths = [
+    "/installer/",
+    "/review",
+    "/messages",
+    "/api/",
+    "/uk/installer-preview/",
+  ];
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: privatePaths },

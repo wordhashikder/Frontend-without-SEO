@@ -13,6 +13,14 @@ export const REFRESH_COOKIE = "pas_refresh";
 export const CUSTOMER_COOKIE = "pas_customer";
 
 /**
+ * Lets the owner (or the team) see one installer profile that is waiting for approval: the
+ * short-lived token from the Dashboard's preview link, kept for that profile's address only.
+ */
+export const PREVIEW_COOKIE = "pas_preview";
+/** Matches the API's preview token lifetime (30 minutes). */
+export const PREVIEW_MAX_AGE = 60 * 30;
+
+/**
  * A plain yes/no flag, readable by scripts, set once a visitor has asked for a
  * quote. It only decides whether the footer shows a "My Quotes" link; it holds
  * no personal data and grants no access (that is `CUSTOMER_COOKIE`).
@@ -51,6 +59,13 @@ export const quotedCookieOptions = () => ({
   sameSite: "lax" as const,
   path: "/",
   maxAge: 60 * 60 * 24 * 365,
+});
+
+/** Scoped to one profile's address, so it never reaches any other page. */
+export const previewCookieOptions = (installerSlug: string) => ({
+  ...baseOptions,
+  path: `/uk/installer/${installerSlug}/`,
+  maxAge: PREVIEW_MAX_AGE,
 });
 
 export const refreshCookieOptions = () => ({
