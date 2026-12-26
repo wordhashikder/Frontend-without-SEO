@@ -56,6 +56,20 @@ export const metadata: Metadata = {
   description: site.description,
   applicationName: site.name,
   alternates: { canonical: "/" },
+  // Plain files in /public with fixed addresses, not Next's hashed icon routes: Google asks
+  // for a stable favicon URL and a square icon larger than 48x48 (the 96x96 PNG), and
+  // Googlebot-Image must be allowed to fetch them (robots.txt allows everything but the
+  // private paths). The ICO carries 16, 32 and 48 px for browsers and bookmarks.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
   openGraph: {
     type: "website",
     siteName: site.name,
